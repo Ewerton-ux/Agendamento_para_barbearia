@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 3.5rem;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge-role badge-role-tecnico">
+                <i class="fa-solid fa-cut"></i> Módulo Técnico
+            </span>
+            <h1 style="font-size: 2.2rem; margin-top: 0.4rem;">Gestão de <span class="text-gold">Serviços & Preços</span></h1>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">
+                Adicione cortes, tratamentos de barba, combos, defina durações e preços.
+            </p>
+        </div>
+
+        <button onclick="openModal('modal_novo_servico')" class="btn btn-gold">
+            <i class="fa-solid fa-plus"></i> Novo Serviço
+        </button>
+    </div>
+
+    <!-- Tabela de Serviços -->
+    <div class="glass-panel" style="padding: 1.75rem;">
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Ícone</th>
+                        <th>Nome do Serviço</th>
+                        <th>Descrição</th>
+                        <th>Duração</th>
+                        <th>Preço</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in services %}
+                    <tr>
+                        <td>
+                            <div style="width: 38px; height: 38px; border-radius: 8px; background: rgba(212, 175, 55, 0.15); color: var(--gold-primary); display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                                {% if s.icon == 'scissors' %}<i class="fa-solid fa-scissors"></i>
+                                {% elif s.icon == 'sparkles' %}<i class="fa-solid fa-wand-magic-sparkles"></i>
+                                {% elif s.icon == 'crown' %}<i class="fa-solid fa-crown"></i>
+                                {% elif s.icon == 'zap' %}<i class="fa-solid fa-bolt"></i>
+                                {% elif s.icon == 'eye' %}<i class="fa-solid fa-eye"></i>
+                                {% elif s.icon == 'flame' %}<i class="fa-solid fa-fire"></i>
+                                {% else %}<i class="fa-solid fa-cut"></i>{% endif %}
+                            </div>
+                        </td>
+                        <td><strong style="color: #fff; font-size: 1rem;">{{ s.name }}</strong></td>
+                        <td style="color: var(--text-muted); font-size: 0.85rem; max-width: 280px;">{{ s.description }}</td>
+                        <td>{{ s.duration_minutes }} min</td>
+                        <td>
+                            <strong style="color: var(--gold-primary); font-size: 1.05rem;">
+                                R$ {{ "%.2f"|format(s.price)|replace('.', ',') }}
+                            </strong>
+                        </td>
+                        <td>
+                            {% if s.is_active == 1 %}
+                                <span class="status-badge status-concluido"><i class="fa-solid fa-circle-check"></i> Ativo</span>
+                            {% else %}
+                                <span class="status-badge status-cancelado"><i class="fa-solid fa-circle-pause"></i> Inativo</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button type="button"
+                                    onclick="editarServico(this)"
+                                    data-id="{{ s.id }}"
+                                    data-name="{{ s.name }}"
+                                    data-description="{{ s.description or '' }}"
+                                    data-price="{{ s.price }}"
+                                    data-duration="{{ s.duration_minutes }}"
+                                    data-icon="{{ s.icon }}"
+                                    data-active="{{ s.is_active }}"
+                                    class="btn btn-sm btn-outline-gold" title="Editar serviço">
+                                    <i class="fa-solid fa-pen-to-square"></i> Editar
+                                </button>
+                                <form method="POST" action="{{ url_for('tecnico_servicos') }}" onsubmit="return confirm('Excluir este serviço?');" style="display: inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="service_id" value="{{ s.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Excluir serviço">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL NOVO SERVIÇO -->
+<div id="modal_novo_servico" class="modal-backdrop">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="font-size: 1.25rem;"><i class="fa-solid fa-plus text-gold"></i> Cadastrar Novo Serviço</h3>
+            <button class="modal-close" onclick="closeModal('modal_novo_servico')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('tecnico_servicos') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="create">
+
+            <div class="form-group">
+                <label class="form-label">Nome do Serviço</label>
+                <input type="text" name="name" class="form-control" required placeholder="Ex: Barboterapia Premium">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Descrição</label>
+                <textarea name="description" class="form-control" rows="2" placeholder="Breve resumo do que está incluído no serviço..."></textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Preço (R$)</label>
+                    <input type="number" step="0.5" name="price" class="form-control" required placeholder="50.00">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Duração (Minutos)</label>
+                    <input type="number" step="15" name="duration_minutes" class="form-control" value="30" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Ícone</label>
+                <select name="icon" class="form-control">
+                    <option value="scissors">Tesoura (scissors)</option>
+                    <option value="sparkles">Toalha / Brilho (sparkles)</option>
+                    <option value="crown">Coroa Imperial (crown)</option>
+                    <option value="zap">Raio / Rápido (zap)</option>
+                    <option value="eye">Olho / Sobrancelha (eye)</option>
+                    <option value="flame">Fogo / Platinado (flame)</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
+                <input type="checkbox" name="is_active" id="create_is_active" checked style="accent-color: var(--gold-primary); width: 18px; height: 18px;">
+                <label for="create_is_active" style="color: #fff; font-size: 0.9rem; cursor: pointer;">Disponível no catálogo de agendamento</label>
+            </div>
+
+            <button type="submit" class="btn btn-gold" style="width: 100%; margin-top: 0.5rem;">
+                <i class="fa-solid fa-check"></i> Salvar Serviço
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDITAR SERVIÇO -->
+<div id="modal_editar_servico" class="modal-backdrop">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="font-size: 1.25rem;"><i class="fa-solid fa-pen-to-square text-gold"></i> Editar Serviço</h3>
+            <button class="modal-close" onclick="closeModal('modal_editar_servico')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('tecnico_servicos') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="service_id" id="edit_service_id">
+
+            <div class="form-group">
+                <label class="form-label">Nome do Serviço</label>
+                <input type="text" name="name" id="edit_service_name" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Descrição</label>
+                <textarea name="description" id="edit_service_description" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Preço (R$)</label>
+                    <input type="number" step="0.5" name="price" id="edit_service_price" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Duração (Minutos)</label>
+                    <input type="number" step="15" name="duration_minutes" id="edit_service_duration" class="form-control" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Ícone</label>
+                <select name="icon" id="edit_service_icon" class="form-control">
+                    <option value="scissors">Tesoura (scissors)</option>
+                    <option value="sparkles">Toalha / Brilho (sparkles)</option>
+                    <option value="crown">Coroa Imperial (crown)</option>
+                    <option value="zap">Raio / Rápido (zap)</option>
+                    <option value="eye">Olho / Sobrancelha (eye)</option>
+                    <option value="flame">Fogo / Platinado (flame)</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
+                <input type="checkbox" name="is_active" id="edit_service_is_active" style="accent-color: var(--gold-primary); width: 18px; height: 18px;">
+                <label for="edit_service_is_active" style="color: #fff; font-size: 0.9rem; cursor: pointer;">Disponível no catálogo de agendamento</label>
+            </div>
+
+            <button type="submit" class="btn btn-gold" style="width: 100%; margin-top: 0.5rem;">
+                <i class="fa-solid fa-save"></i> Atualizar Serviço
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function editarServico(btn) {
+    document.getElementById('edit_service_id').value = btn.dataset.id;
+    document.getElementById('edit_service_name').value = btn.dataset.name;
+    document.getElementById('edit_service_description').value = btn.dataset.description;
+    document.getElementById('edit_service_price').value = btn.dataset.price;
+    document.getElementById('edit_service_duration').value = btn.dataset.duration;
+    document.getElementById('edit_service_icon').value = btn.dataset.icon;
+    document.getElementById('edit_service_is_active').checked = (btn.dataset.active === '1');
+    openModal('modal_editar_servico');
+}
+</script>
+{% endblock %}

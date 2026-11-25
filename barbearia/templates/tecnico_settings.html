@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="max-width: 960px; padding-top: 2rem; padding-bottom: 3.5rem;">
+
+    <div style="margin-bottom: 2rem;">
+        <span class="badge-role badge-role-tecnico">
+            <i class="fa-solid fa-sliders"></i> Módulo Técnico
+        </span>
+        <h1 style="font-size: 2.2rem; margin-top: 0.4rem;">Configurações <span class="text-gold">Gerais do Sistema</span></h1>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">
+            Ajuste as informações da barbearia, parâmetros globais de horário e avisos da aplicação.
+        </p>
+    </div>
+
+    <!-- Formulário de Configurações -->
+    <div class="glass-panel" style="padding: 2.2rem; margin-bottom: 2.5rem;">
+        <form method="POST" action="{{ url_for('tecnico_configuracoes') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="save_settings">
+
+            <h3 style="font-size: 1.25rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-store text-gold"></i> Dados da Barbearia
+            </h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Nome da Barbearia</label>
+                    <input type="text" name="shop_name" class="form-control" value="{{ settings.get('shop_name', '') }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Slogan / Subtítulo</label>
+                    <input type="text" name="shop_slogan" class="form-control" value="{{ settings.get('shop_slogan', '') }}">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Telefone / WhatsApp Comercial</label>
+                    <input type="text" name="shop_phone" class="form-control" value="{{ settings.get('shop_phone', '') }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Instagram Oficial</label>
+                    <input type="text" name="instagram" class="form-control" value="{{ settings.get('instagram', '') }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Endereço Completo</label>
+                <input type="text" name="shop_address" class="form-control" value="{{ settings.get('shop_address', '') }}" required>
+            </div>
+
+            <div class="form-group" style="margin-top: 1.5rem;">
+                <label class="form-label">
+                    <i class="fa-solid fa-bullhorn text-gold"></i> Banner de Aviso no Topo (Visível para todos os visitantes e clientes)
+                </label>
+                <input type="text" name="banner_notice" class="form-control" value="{{ settings.get('banner_notice', '') }}" placeholder="Deixe em branco para ocultar">
+            </div>
+
+            <h3 style="font-size: 1.25rem; margin-top: 2rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; border-top: 1px solid var(--border-subtle); padding-top: 1.5rem;">
+                <i class="fa-solid fa-clock text-gold"></i> Parâmetros de Expediente & Intervalos
+            </h3>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Horário Inicial</label>
+                    <input type="text" name="start_hour" class="form-control" value="{{ settings.get('start_hour', '08:00') }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Horário Final</label>
+                    <input type="text" name="end_hour" class="form-control" value="{{ settings.get('end_hour', '19:00') }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Intervalo de Horários (Minutos)</label>
+                    <select name="slot_interval" class="form-control" required>
+                        {% set current_interval = settings.get('slot_interval', '30') %}
+                        {% for opt in ['15', '20', '30', '45', '60'] %}
+                        <option value="{{ opt }}" {% if current_interval == opt %}selected{% endif %}>{{ opt }} minutos</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-gold" style="margin-top: 1rem; width: 100%;">
+                <i class="fa-solid fa-save"></i> Salvar Todas as Configurações
+            </button>
+        </form>
+    </div>
+
+    <!-- Zona de Perigo / Manutenção do Técnico -->
+    <div class="glass-panel" style="padding: 2rem; border: 1px solid rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.05);">
+        <h3 style="font-size: 1.2rem; color: #f87171; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-solid fa-triangle-exclamation"></i> Zona de Manutenção do Técnico
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem;">
+            Caso queira restaurar o banco de dados aos dados iniciais de demonstração (recria os 3 usuários de teste, serviços e horários padrão):
+        </p>
+
+        <form method="POST" action="{{ url_for('tecnico_configuracoes') }}" onsubmit="return confirm('ATENÇÃO: Isso irá resetar todos os agendamentos e restaurar os dados de fábrica. Confirmar?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="reset_database">
+            <button type="submit" class="btn btn-danger">
+                <i class="fa-solid fa-rotate"></i> Restaurar Banco de Dados de Fábrica (Re-seed)
+            </button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

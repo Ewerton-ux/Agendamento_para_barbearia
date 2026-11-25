@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="min-height: calc(100vh - 160px); display: flex; align-items: center; justify-content: center; padding: 2.5rem 1.5rem; position: relative;">
+
+    <!-- Background sutil da barbearia -->
+    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url('{{ url_for('static', filename='images/hero.jpg') }}'); background-size: cover; background-position: center; filter: brightness(0.25) contrast(1.1); z-index: 1;"></div>
+    
+    <div class="glass-panel" style="position: relative; z-index: 2; width: 100%; max-width: 520px; padding: 2.5rem; border: 1px solid var(--border-gold); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), var(--shadow-gold);">
+        
+        <!-- Logo e Cabeçalho -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div style="width: 60px; height: 60px; border-radius: 50%; background: rgba(212, 175, 55, 0.15); border: 1px solid var(--border-gold); color: var(--gold-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 1.7rem; margin-bottom: 1rem; box-shadow: 0 0 20px var(--gold-glow);">
+                <i class="fa-solid fa-scissors"></i>
+            </div>
+            <h1 style="font-size: 1.85rem; margin-bottom: 0.3rem; letter-spacing: 1px;">
+                {{ settings.get('shop_name', 'Vintage Royal Barber') }}
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.88rem;">
+                Identifique-se para acessar o seu ambiente
+            </p>
+        </div>
+
+        <form method="POST" action="{{ url_for('login') }}" id="login_form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if next_url %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+            {% endif %}
+            
+            <!-- SELETOR DE PERFIL / IDENTIFICAÇÃO DO USUÁRIO -->
+            <label class="form-label" style="text-align: center; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 1px; font-size: 0.8rem; color: var(--gold-primary);">
+                <i class="fa-solid fa-id-badge"></i> Selecione seu Perfil de Acesso:
+            </label>
+
+            <div class="role-selector-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-bottom: 1.5rem;">
+                
+                <!-- Opção Cliente -->
+                <label class="role-tab {% if selected_role == 'cliente' %}active{% endif %}" onclick="selectRole('cliente')">
+                    <input type="radio" name="role_type" value="cliente" {% if selected_role == 'cliente' %}checked{% endif %} style="display: none;">
+                    <i class="fa-solid fa-user"></i>
+                    <span>Cliente</span>
+                </label>
+
+                <!-- Opção Dono -->
+                <label class="role-tab {% if selected_role == 'dono' %}active{% endif %}" onclick="selectRole('dono')">
+                    <input type="radio" name="role_type" value="dono" {% if selected_role == 'dono' %}checked{% endif %} style="display: none;">
+                    <i class="fa-solid fa-scissors"></i>
+                    <span>Dono</span>
+                </label>
+
+                <!-- Opção Técnico -->
+                <label class="role-tab {% if selected_role == 'tecnico' %}active{% endif %}" onclick="selectRole('tecnico')">
+                    <input type="radio" name="role_type" value="tecnico" {% if selected_role == 'tecnico' %}checked{% endif %} style="display: none;">
+                    <i class="fa-solid fa-wrench"></i>
+                    <span>Técnico</span>
+                </label>
+            </div>
+
+            <!-- Descrição dinâmica do perfil selecionado -->
+            <div id="role_hint" style="background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.6rem;">
+                <i class="fa-solid fa-circle-info text-gold" style="font-size: 1rem;"></i>
+                <span id="role_hint_text">Acesso para clientes: agende serviços nos horários disponíveis das 08h às 19h.</span>
+            </div>
+
+            <!-- Campos de E-mail e Senha -->
+            <div class="form-group">
+                <label class="form-label" for="email">E-mail</label>
+                <div style="position: relative;">
+                    <input type="email" id="email" name="email" class="form-control" placeholder="seu-email@exemplo.com" required autofocus style="padding-left: 2.5rem;">
+                    <i class="fa-regular fa-envelope" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-dim);"></i>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">Senha</label>
+                <div style="position: relative;">
+                    <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required style="padding-left: 2.5rem; padding-right: 2.5rem;">
+                    <i class="fa-solid fa-lock" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-dim);"></i>
+                    <button type="button" class="password-toggle-btn" data-toggle-password="password" aria-label="Mostrar ou ocultar senha">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-gold" style="width: 100%; margin-top: 1rem; padding: 0.95rem; font-size: 1rem;">
+                <i class="fa-solid fa-right-to-bracket"></i> Identificar e Entrar
+            </button>
+        </form>
+
+        <!-- Cadastro de Cliente -->
+        <div id="register_footer" style="text-align: center; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle); font-size: 0.88rem; color: var(--text-muted);">
+            É um novo cliente? <br>
+            <a href="{{ url_for('register') }}" style="font-weight: 700; color: var(--gold-primary);">Criar conta de cliente</a>
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+.role-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.75rem 0.5rem;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    transition: var(--transition-fast);
+    user-select: none;
+}
+
+.role-tab i {
+    font-size: 1.2rem;
+}
+
+.role-tab:hover {
+    border-color: var(--border-gold);
+    color: #fff;
+    background: rgba(30, 41, 59, 0.9);
+}
+
+.role-tab.active {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.25) 0%, rgba(245, 158, 11, 0.15) 100%);
+    border-color: var(--gold-primary);
+    color: var(--gold-light);
+    box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+}
+</style>
+
+<script>
+function selectRole(role) {
+    document.querySelectorAll('.role-tab').forEach(el => el.classList.remove('active'));
+    const input = document.querySelector(`input[name="role_type"][value="${role}"]`);
+    if (input) {
+        input.checked = true;
+        input.closest('.role-tab').classList.add('active');
+    }
+
+    const hintText = document.getElementById('role_hint_text');
+    const registerFooter = document.getElementById('register_footer');
+
+    if (role === 'cliente') {
+        hintText.innerText = 'Acesso para clientes: agende serviços nos horários disponíveis das 08h às 19h.';
+        if (registerFooter) registerFooter.style.display = 'block';
+    } else if (role === 'dono') {
+        hintText.innerText = 'Acesso do Dono: gerencie seus horários de trabalho, pausas e clientes do dia.';
+        if (registerFooter) registerFooter.style.display = 'none';
+    } else if (role === 'tecnico') {
+        hintText.innerText = 'Acesso do Técnico: controle total para editar usuários, serviços, agendamentos e sistema.';
+        if (registerFooter) registerFooter.style.display = 'none';
+    }
+}
+
+// Inicializar estado correto
+document.addEventListener('DOMContentLoaded', () => {
+    const activeInput = document.querySelector('input[name="role_type"]:checked');
+    if (activeInput) {
+        selectRole(activeInput.value);
+    }
+});
+</script>
+{% endblock %}

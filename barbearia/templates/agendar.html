@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="max-width: 1000px; padding-top: 2rem; padding-bottom: 3rem;">
+
+    <div style="margin-bottom: 2rem;">
+        <span class="badge-role badge-role-cliente">
+            <i class="fa-solid fa-calendar-plus"></i> Agendamento de Horário
+        </span>
+        <h1 style="font-size: 2.3rem; margin-top: 0.5rem;">Escolha seu <span class="text-gold">Serviço e Horário</span></h1>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">
+            Atendimento com hora marcada das <strong>{{ settings.get('start_hour', '08:00') }} às {{ settings.get('end_hour', '19:00') }} horas</strong> (intervalos a cada {{ settings.get('slot_interval', '30') }} minutos).
+        </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('agendar') }}" id="booking_form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <!-- PASSO 1: ESCOLHER O SERVIÇO -->
+        <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.25rem; display: flex; align-items: center; gap: 0.6rem;">
+                    <span style="background: var(--gold-primary); color: #000; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 800;">1</span>
+                    Selecione o Serviço Desejado
+                </h3>
+                <span style="font-size: 0.85rem; color: var(--text-muted);"><i class="fa-solid fa-check-circle text-gold"></i> Obrigatório</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+                {% for s in services %}
+                <label class="service-select-card" data-service-name="{{ s.name }}" data-service-price="{{ s.price|currency_br }}" style="display: block; cursor: pointer; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.2rem; transition: var(--transition-fast); position: relative;">
+                    <input type="radio" name="service_id" value="{{ s.id }}" required style="position: absolute; top: 1.2rem; right: 1.2rem; accent-color: var(--gold-primary);">
+                    
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                        <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(212, 175, 55, 0.15); color: var(--gold-primary); display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                            {% if s.icon == 'scissors' %}<i class="fa-solid fa-scissors"></i>
+                            {% elif s.icon == 'sparkles' %}<i class="fa-solid fa-wand-magic-sparkles"></i>
+                            {% elif s.icon == 'crown' %}<i class="fa-solid fa-crown"></i>
+                            {% elif s.icon == 'zap' %}<i class="fa-solid fa-bolt"></i>
+                            {% elif s.icon == 'eye' %}<i class="fa-solid fa-eye"></i>
+                            {% elif s.icon == 'flame' %}<i class="fa-solid fa-fire"></i>
+                            {% else %}<i class="fa-solid fa-cut"></i>{% endif %}
+                        </div>
+                        <strong style="color: #fff; font-size: 1.05rem; padding-right: 1.5rem;">{{ s.name }}</strong>
+                    </div>
+
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem; min-height: 40px;">
+                        {{ s.description }}
+                    </p>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 0.6rem;">
+                        <span style="color: var(--gold-primary); font-family: var(--font-heading); font-size: 1.2rem; font-weight: 700;">
+                            R$ {{ "%.2f"|format(s.price)|replace('.', ',') }}
+                        </span>
+                        <span style="font-size: 0.8rem; color: var(--text-dim);">
+                            <i class="fa-regular fa-clock"></i> {{ s.duration_minutes }} min
+                        </span>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- PASSO 2: ESCOLHER A DATA E HORÁRIO (08:00 ÀS 19:00 A CADA 30 MIN) -->
+        <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.25rem; display: flex; align-items: center; gap: 0.6rem;">
+                    <span style="background: var(--gold-primary); color: #000; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 800;">2</span>
+                    Selecione a Data & Horário Disponível
+                </h3>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Horários das 08h às 19h (a cada 30m)</span>
+            </div>
+
+            <!-- Seleção de Data -->
+            <div style="display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                <div style="min-width: 240px;">
+                    <label class="form-label" for="appointment_date">
+                        <i class="fa-regular fa-calendar-days text-gold"></i> Escolha o Dia:
+                    </label>
+                    <input type="date" id="appointment_date" name="appointment_date" class="form-control" value="{{ today_str }}" min="{{ today_str }}" required>
+                </div>
+                <button type="button" class="btn btn-outline-gold btn-sm" data-quick-date="{{ today_str }}">Hoje</button>
+                <button type="button" class="btn btn-outline-gold btn-sm" data-quick-date="{{ tomorrow_str }}">Amanhã</button>
+            </div>
+
+            <!-- Legenda de Status -->
+            <div style="display: flex; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1rem; font-size: 0.82rem; color: var(--text-muted); background: rgba(0, 0, 0, 0.25); padding: 0.75rem 1rem; border-radius: var(--radius-sm);">
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                    <span style="width: 12px; height: 12px; border-radius: 3px; background: rgba(16, 185, 129, 0.3); border: 1px solid #10b981;"></span>
+                    <span>Disponível</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                    <span style="width: 12px; height: 12px; border-radius: 3px; background: rgba(212, 175, 55, 0.9); border: 1px solid #fef08a;"></span>
+                    <span>Selecionado</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                    <span style="width: 12px; height: 12px; border-radius: 3px; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444;"></span>
+                    <span>Ocupado (Outro Cliente)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                    <span style="width: 12px; height: 12px; border-radius: 3px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);"></span>
+                    <span>Dono de Folga / Fechado</span>
+                </div>
+            </div>
+
+            <!-- Grid com todos os 23 horários das 08:00 às 19:00 -->
+            <div id="booking_slots_container" class="slots-container">
+                <!-- Preenchido via main.js via AJAX -->
+            </div>
+
+            <!-- Input oculto para o horário selecionado -->
+            <input type="hidden" name="time_slot" id="selected_time_slot" required>
+
+            <div style="background: rgba(212, 175, 55, 0.08); border: 1px solid var(--border-gold); padding: 1rem 1.25rem; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem;">
+                <div style="font-size: 0.92rem; color: #fff;">
+                    <i class="fa-solid fa-scissors text-gold"></i> Serviço:
+                    <strong id="selected_service_display" style="color: var(--gold-light); margin-left: 0.3rem;">Nenhum selecionado</strong>
+                </div>
+                <div style="font-size: 0.92rem; color: #fff;">
+                    <i class="fa-regular fa-clock text-gold"></i> Horário:
+                    <strong id="selected_slot_display" style="color: var(--gold-light); font-size: 1.05rem; margin-left: 0.3rem;">Nenhum selecionado</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- PASSO 3: OBSERVAÇÕES & CONFIRMAÇÃO -->
+        <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+            <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem;">
+                <span style="background: var(--gold-primary); color: #000; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 800;">3</span>
+                <h3 style="font-size: 1.25rem;">Observações Adicionais (Opcional)</h3>
+            </div>
+
+            <div class="form-group">
+                <textarea name="notes" id="notes" class="form-control" rows="2" placeholder="Ex: Preferência por máquina zero nas laterais, desenho na barba, toalha aromática..."></textarea>
+            </div>
+
+            <button type="submit" id="booking_submit_btn" class="btn btn-gold" style="width: 100%; font-size: 1.1rem; padding: 1rem;" disabled>
+                <i class="fa-solid fa-calendar-check"></i> Confirmar Agendamento Agora
+            </button>
+            <p style="text-align: center; color: var(--text-dim); font-size: 0.82rem; margin-top: 0.75rem;">
+                <i class="fa-solid fa-shield-halved"></i> Horário reservado em tempo real com garantia de atendimento.
+            </p>
+        </div>
+
+    </form>
+
+</div>
+
+<style>
+.service-select-card.selected-card {
+    border-color: var(--gold-primary) !important;
+    background: rgba(30, 41, 59, 0.95) !important;
+    box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+}
+</style>
+{% endblock %}

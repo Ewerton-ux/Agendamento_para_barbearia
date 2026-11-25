@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="max-width: 580px; padding-top: 3rem; padding-bottom: 3rem;">
+
+    <div class="glass-panel" style="padding: 2.5rem;">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <span class="badge-role badge-role-cliente" style="margin-bottom: 0.5rem;">
+                <i class="fa-solid fa-user-plus"></i> Cadastro de Cliente
+            </span>
+            <h1 style="font-size: 2rem; margin-top: 0.4rem;">Criar Sua <span class="text-gold">Conta</span></h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">
+                Cadastre-se para agendar seu horário na barbearia de forma rápida e prática.
+            </p>
+        </div>
+
+        <form method="POST" action="{{ url_for('register') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label" for="name">Nome Completo *</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="Seu Nome Completo" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="email">E-mail *</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="seu@email.com" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="phone">Telefone / WhatsApp *</label>
+                <input type="tel" id="phone" name="phone" class="form-control" placeholder="(11) 98765-4321" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label" for="password">Senha *</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="confirm_password">Confirmar Senha *</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="••••••••" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-gold" style="width: 100%; margin-top: 0.75rem;">
+                <i class="fa-solid fa-check"></i> Concluir Cadastro e Agendar
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle); font-size: 0.88rem; color: var(--text-muted);">
+            Já possui cadastro? <a href="{{ url_for('login') }}" style="font-weight: 700; color: var(--gold-primary);">Fazer Login</a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

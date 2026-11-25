@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="max-width: 620px; padding-top: 5rem; padding-bottom: 5rem; text-align: center;">
+    <div class="glass-panel-gold" style="padding: 3rem 2rem;">
+        <div style="font-family: var(--font-heading); font-size: 4rem; font-weight: 800; line-height: 1; margin-bottom: 0.75rem;" class="text-gold">
+            {{ code }}
+        </div>
+        <h1 style="font-size: 1.6rem; margin-bottom: 0.75rem;">{{ title }}</h1>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">{{ message }}</p>
+        <a href="{{ url_for('login') }}" class="btn btn-gold">
+            <i class="fa-solid fa-house"></i> Voltar para o Início
+        </a>
+    </div>
+</div>
+{% endblock %}

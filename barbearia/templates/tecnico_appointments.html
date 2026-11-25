@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 3.5rem;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge-role badge-role-tecnico">
+                <i class="fa-solid fa-calendar-days"></i> Módulo Técnico
+            </span>
+            <h1 style="font-size: 2.2rem; margin-top: 0.4rem;">Controle Total de <span class="text-gold">Agendamentos</span></h1>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">
+                Como técnico, você pode alterar o horário, data, cliente, serviço ou status de qualquer agendamento do sistema.
+            </p>
+        </div>
+    </div>
+
+    <!-- Tabela Geral de Agendamentos -->
+    <div class="glass-panel" style="padding: 1.75rem;">
+        <div class="search-toolbar">
+            <h3 style="font-size: 1.15rem;"><i class="fa-solid fa-calendar-days text-gold"></i> Todos os Agendamentos ({{ appointments|length }})</h3>
+            <div class="search-input-wrap">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" class="form-control" placeholder="Buscar por cliente, serviço ou status..." data-table-search="appts_table">
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="custom-table" id="appts_table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Data & Horário</th>
+                        <th>Cliente</th>
+                        <th>Contato</th>
+                        <th>Serviço</th>
+                        <th>Valor</th>
+                        <th>Status</th>
+                        <th>Ações do Técnico</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in appointments %}
+                    <tr>
+                        <td><span style="color: var(--text-dim); font-weight: 700;">#{{ a.id }}</span></td>
+                        <td>
+                            <strong style="color: var(--gold-light);">
+                                <i class="fa-regular fa-calendar"></i> {{ a.appointment_date|date_br }}
+                            </strong>
+                            <div style="color: #fff; font-weight: 700; font-size: 0.9rem; margin-top: 0.2rem;">
+                                <i class="fa-regular fa-clock text-gold"></i> {{ a.time_slot }}h
+                            </div>
+                        </td>
+                        <td>
+                            <strong style="color: #fff;">{{ a.client_name }}</strong>
+                        </td>
+                        <td>
+                            <span style="font-size: 0.85rem; color: var(--text-muted);">{{ a.client_phone or a.client_email }}</span>
+                        </td>
+                        <td>
+                            <strong style="color: #fff;">{{ a.service_name }}</strong>
+                            {% if a.notes %}
+                            <div style="font-size: 0.75rem; color: var(--text-dim);">Obs: {{ a.notes }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span style="color: var(--gold-primary); font-weight: 700;">
+                                R$ {{ "%.2f"|format(a.service_price)|replace('.', ',') }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ a.status }}">
+                                {{ a.status|capitalize }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 0.4rem;">
+                                <button type="button"
+                                    onclick="editarAgendamento(this)"
+                                    data-id="{{ a.id }}"
+                                    data-client-id="{{ a.client_id }}"
+                                    data-service-id="{{ a.service_id }}"
+                                    data-date="{{ a.appointment_date }}"
+                                    data-slot="{{ a.time_slot }}"
+                                    data-status="{{ a.status }}"
+                                    data-notes="{{ a.notes or '' }}"
+                                    class="btn btn-sm btn-outline-gold" title="Editar agendamento completo">
+                                    <i class="fa-solid fa-pen-to-square"></i> Editar
+                                </button>
+                                <form method="POST" action="{{ url_for('tecnico_agendamentos') }}" onsubmit="return confirm('Excluir este agendamento definitivamente?');" style="display: inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="appt_id" value="{{ a.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Excluir agendamento">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL EDITAR AGENDAMENTO PELO TÉCNICO -->
+<div id="modal_editar_agendamento" class="modal-backdrop">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="font-size: 1.25rem;"><i class="fa-solid fa-pen-to-square text-gold"></i> Modificar Agendamento</h3>
+            <button class="modal-close" onclick="closeModal('modal_editar_agendamento')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('tecnico_agendamentos') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="appt_id" id="edit_appt_id">
+
+            <div class="form-group">
+                <label class="form-label">Cliente</label>
+                <select name="client_id" id="edit_appt_client" class="form-control" required>
+                    {% for c in clients %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Serviço</label>
+                <select name="service_id" id="edit_appt_service" class="form-control" required>
+                    {% for s in services %}
+                    <option value="{{ s.id }}">{{ s.name }} - R$ {{ "%.2f"|format(s.price)|replace('.', ',') }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Data</label>
+                    <input type="date" name="appointment_date" id="edit_appt_date" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Horário (08h às 19h)</label>
+                    <select name="time_slot" id="edit_appt_slot" class="form-control" required>
+                        {% for slot in slots %}
+                        <option value="{{ slot }}">{{ slot }}h</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Status do Atendimento</label>
+                <select name="status" id="edit_appt_status" class="form-control" required>
+                    <option value="agendado">Agendado</option>
+                    <option value="concluido">Concluído</option>
+                    <option value="cancelado">Cancelado</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Observações / Notas</label>
+                <input type="text" name="notes" id="edit_appt_notes" class="form-control">
+            </div>
+
+            <button type="submit" class="btn btn-gold" style="width: 100%; margin-top: 0.5rem;">
+                <i class="fa-solid fa-save"></i> Salvar Alterações
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function editarAgendamento(btn) {
+    document.getElementById('edit_appt_id').value = btn.dataset.id;
+    document.getElementById('edit_appt_client').value = btn.dataset.clientId;
+    document.getElementById('edit_appt_service').value = btn.dataset.serviceId;
+    document.getElementById('edit_appt_date').value = btn.dataset.date;
+    document.getElementById('edit_appt_slot').value = btn.dataset.slot;
+    document.getElementById('edit_appt_status').value = btn.dataset.status;
+    document.getElementById('edit_appt_notes').value = btn.dataset.notes;
+    openModal('modal_editar_agendamento');
+}
+</script>
+{% endblock %}

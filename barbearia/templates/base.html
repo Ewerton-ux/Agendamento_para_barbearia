@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ settings.get('shop_name', 'Barbearia Real') }} | Agendamento Online</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Top Announcement Bar -->
+    {% if settings.get('banner_notice') %}
+    <div class="announcement-bar">
+        <i class="fa-solid fa-crown"></i> {{ settings.get('banner_notice') }}
+    </div>
+    {% endif %}
+
+    <!-- Navigation Header -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="{% if current_user %}{% if current_user.role == 'tecnico' %}{{ url_for('tecnico_dashboard') }}{% elif current_user.role == 'dono' %}{{ url_for('dono_dashboard') }}{% else %}{{ url_for('agendar') }}{% endif %}{% else %}{{ url_for('login') }}{% endif %}" class="nav-brand">
+                <i class="fa-solid fa-scissors"></i>
+                <span>{{ settings.get('shop_name', 'Royal Barber') }}</span>
+            </a>
+
+            <button type="button" class="nav-toggle" id="nav_toggle" aria-label="Abrir menu" aria-expanded="false">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <ul class="nav-links" id="nav_links">
+                {% if not current_user %}
+                    <li><a href="{{ url_for('login') }}" class="nav-item {% if request.endpoint == 'login' %}active{% endif %}"><i class="fa-solid fa-right-to-bracket"></i> Identificação</a></li>
+                    <li><a href="{{ url_for('register') }}" class="btn btn-outline-gold btn-sm"><i class="fa-solid fa-user-plus"></i> Cadastro de Cliente</a></li>
+                {% else %}
+                    {% if current_user.role == 'cliente' %}
+                        <li><a href="{{ url_for('agendar') }}" class="nav-item {% if request.endpoint == 'agendar' %}active{% endif %}"><i class="fa-solid fa-calendar-plus"></i> Agendar Horário</a></li>
+                        <li><a href="{{ url_for('meus_agendamentos') }}" class="nav-item {% if request.endpoint == 'meus_agendamentos' %}active{% endif %}"><i class="fa-solid fa-calendar-check"></i> Meus Agendamentos</a></li>
+                    {% endif %}
+
+                    {% if current_user.role == 'dono' %}
+                        <li><a href="{{ url_for('dono_dashboard') }}" class="nav-item {% if request.endpoint == 'dono_dashboard' %}active{% endif %}"><i class="fa-solid fa-clock"></i> Gerenciar Horários & Agenda</a></li>
+                    {% endif %}
+
+                    {% if current_user.role == 'tecnico' %}
+                        <li><a href="{{ url_for('tecnico_dashboard') }}" class="nav-item {% if request.endpoint == 'tecnico_dashboard' %}active{% endif %}"><i class="fa-solid fa-gauge-high"></i> Painel</a></li>
+                        <li><a href="{{ url_for('tecnico_usuarios') }}" class="nav-item {% if request.endpoint == 'tecnico_usuarios' %}active{% endif %}"><i class="fa-solid fa-users-gear"></i> Usuários</a></li>
+                        <li><a href="{{ url_for('tecnico_servicos') }}" class="nav-item {% if request.endpoint == 'tecnico_servicos' %}active{% endif %}"><i class="fa-solid fa-cut"></i> Serviços</a></li>
+                        <li><a href="{{ url_for('tecnico_agendamentos') }}" class="nav-item {% if request.endpoint == 'tecnico_agendamentos' %}active{% endif %}"><i class="fa-solid fa-calendar-days"></i> Agendamentos</a></li>
+                        <li><a href="{{ url_for('tecnico_configuracoes') }}" class="nav-item {% if request.endpoint == 'tecnico_configuracoes' %}active{% endif %}"><i class="fa-solid fa-sliders"></i> Configurações</a></li>
+                    {% endif %}
+
+                    <li class="nav-user-pill">
+                        <span class="badge-role badge-role-{{ current_user.role }}">
+                            <i class="fa-solid fa-shield"></i> {{ current_user.role }}
+                        </span>
+                        <span class="nav-user-name">{{ current_user.name.split()[0] }}</span>
+                        <a href="{{ url_for('logout') }}" title="Sair do sistema" class="nav-logout-btn">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    {% if category == 'success' %}
+                        <i class="fa-solid fa-circle-check" style="font-size: 1.2rem;"></i>
+                    {% elif category == 'danger' %}
+                        <i class="fa-solid fa-circle-exclamation" style="font-size: 1.2rem;"></i>
+                    {% elif category == 'warning' %}
+                        <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.2rem;"></i>
+                    {% else %}
+                        <i class="fa-solid fa-circle-info" style="font-size: 1.2rem;"></i>
+                    {% endif %}
+                    <span>{{ message }}</span>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: inherit; cursor: pointer; font-size: 1.1rem;">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Page Content -->
+    <main style="flex: 1;">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div>
+                <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem;">
+                    <i class="fa-solid fa-scissors text-gold"></i>
+                    <strong style="color: #fff; font-family: var(--font-heading); font-size: 1.1rem;">{{ settings.get('shop_name', 'Vintage Royal Barber') }}</strong>
+                </div>
+                <p style="font-size: 0.85rem; max-width: 380px;">{{ settings.get('shop_slogan', 'Tradição, navalha afiada e excelência em cada detalhe.') }}</p>
+                <p style="font-size: 0.82rem; margin-top: 0.4rem; color: var(--text-dim);">
+                    <i class="fa-solid fa-location-dot" style="color: var(--gold-primary);"></i> {{ settings.get('shop_address', 'Av. Paulista, 1578 - São Paulo') }}
+                </p>
+            </div>
+
+            <div class="footer-right">
+                <div style="margin-bottom: 0.5rem; font-size: 0.88rem;">
+                    <strong style="color: #fff;"><i class="fa-regular fa-clock" style="color: var(--gold-primary);"></i> Horário de Atendimento:</strong>
+                    <div style="color: var(--gold-light); font-weight: 600;">
+                        Segunda a Sábado: {{ settings.get('start_hour', '08:00') }} às {{ settings.get('end_hour', '19:00') }} (a cada {{ settings.get('slot_interval', '30') }} min)
+                    </div>
+                </div>
+                <div class="footer-socials">
+                    <span style="font-size: 0.85rem;"><i class="fa-brands fa-whatsapp" style="color: #25d366;"></i> {{ settings.get('shop_phone', '(11) 98888-0002') }}</span>
+                    <span style="font-size: 0.85rem;"><i class="fa-brands fa-instagram" style="color: #e1306c;"></i> {{ settings.get('instagram', '@vintageroyalbarber') }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            {{ settings.get('shop_name', 'Vintage Royal Barber Club') }} • Sistema de Agendamento Online
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
