@@ -3,8 +3,6 @@
    Modern Dark Mode, Glassmorphism, Gold Metallic Accents & Animations
    =================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
-
 :root {
   --font-heading: 'Cinzel', serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1021,4 +1019,161 @@ a:hover {
 
 .search-input-wrap input {
   padding-left: 2.35rem;
+}
+
+/* Visual refinement: quieter surfaces, clearer contrast and consistent focus. */
+:root {
+  --bg-main: #0b0d12;
+  --bg-card: #12161d;
+  --bg-card-hover: #171c24;
+  --bg-glass: rgba(18, 22, 29, 0.94);
+  --bg-glass-strong: rgba(11, 13, 18, 0.97);
+  --gold-primary: #cbb47b;
+  --gold-light: #eee2c2;
+  --gold-dark: #887448;
+  --gold-glow: rgba(203, 180, 123, 0.12);
+  --amber-accent: #d0a962;
+  --text-main: #f2f1ed;
+  --text-muted: #a4a8af;
+  --text-dim: #777e88;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-gold: rgba(203, 180, 123, 0.32);
+  --border-gold-glow: rgba(203, 180, 123, 0.48);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.22);
+  --shadow-gold: 0 8px 24px rgba(203, 180, 123, 0.08);
+}
+
+body {
+  background-image: radial-gradient(ellipse at 50% 0, rgba(203, 180, 123, 0.055), transparent 42%);
+}
+
+.navbar {
+  background: rgba(11, 13, 18, 0.94);
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.nav-links {
+  gap: 0.5rem;
+}
+
+.nav-item {
+  font-size: 0.88rem;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  color: var(--gold-light);
+  background: rgba(203, 180, 123, 0.08);
+}
+
+.glass-panel,
+.glass-panel-gold {
+  background: var(--bg-glass);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.glass-panel-gold {
+  border-color: var(--border-gold);
+}
+
+.btn {
+  border-radius: 10px;
+}
+
+.btn-gold {
+  background: var(--gold-primary);
+  color: #17150f;
+  box-shadow: none;
+}
+
+.btn-gold:hover {
+  background: #d8c493;
+  color: #17150f;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(203, 180, 123, 0.16);
+}
+
+.service-card {
+  background: var(--bg-card);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.service-card:hover {
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+
+.stat-card {
+  background: var(--bg-card);
+}
+
+.custom-table th {
+  background: #151920;
+}
+
+.footer {
+  background: #090b10;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold-primary);
+  outline-offset: 3px;
+}
+
+button:disabled,
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 1.5rem 1rem;
+  }
+
+  .hero {
+    min-height: 420px;
+    margin-bottom: 2.5rem;
+    border-color: var(--border-subtle);
+    box-shadow: var(--shadow-card);
+  }
+
+  .hero-title {
+    font-size: clamp(1.8rem, 8vw, 2.35rem);
+  }
+
+  .nav-links {
+    padding: 0.75rem 0 0.25rem;
+  }
+
+  .nav-item {
+    padding: 0.7rem 0.75rem;
+  }
+
+  .services-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .slots-container {
+    gap: 0.55rem;
+  }
+
+  .footer {
+    padding: 2rem 1.25rem 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
